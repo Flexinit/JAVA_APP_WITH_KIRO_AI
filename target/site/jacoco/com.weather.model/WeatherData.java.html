@@ -1,0 +1,287 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>WeatherData.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">reactive-weather-api</a> &gt; <a href="index.source.html" class="el_package">com.weather.model</a> &gt; <span class="el_source">WeatherData.java</span></div><h1>WeatherData.java</h1><pre class="source lang-java linenums">package com.weather.model;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.*;
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * Weather data model containing comprehensive weather information
+ * including temperature details, atmospheric conditions, and metadata.
+ */
+public class WeatherData {
+    
+    @NotBlank(message = &quot;Location cannot be blank&quot;)
+    @Size(max = 255, message = &quot;Location name cannot exceed 255 characters&quot;)
+    private String location;
+    
+    @NotNull(message = &quot;Latitude is required&quot;)
+    @DecimalMin(value = &quot;-90.0&quot;, message = &quot;Latitude must be between -90 and 90 degrees&quot;)
+    @DecimalMax(value = &quot;90.0&quot;, message = &quot;Latitude must be between -90 and 90 degrees&quot;)
+    private Double latitude;
+    
+    @NotNull(message = &quot;Longitude is required&quot;)
+    @DecimalMin(value = &quot;-180.0&quot;, message = &quot;Longitude must be between -180 and 180 degrees&quot;)
+    @DecimalMax(value = &quot;180.0&quot;, message = &quot;Longitude must be between -180 and 180 degrees&quot;)
+    private Double longitude;
+    
+    @NotNull(message = &quot;Temperature is required&quot;)
+    @DecimalMin(value = &quot;-273.15&quot;, message = &quot;Temperature cannot be below absolute zero&quot;)
+    @DecimalMax(value = &quot;100.0&quot;, message = &quot;Temperature cannot exceed 100°C&quot;)
+    private Double temperature;
+    
+    @NotNull(message = &quot;Feels like temperature is required&quot;)
+    @DecimalMin(value = &quot;-273.15&quot;, message = &quot;Feels like temperature cannot be below absolute zero&quot;)
+    @DecimalMax(value = &quot;100.0&quot;, message = &quot;Feels like temperature cannot exceed 100°C&quot;)
+    @JsonProperty(&quot;feels_like&quot;)
+    private Double feelsLike;
+    
+    @NotNull(message = &quot;Minimum temperature is required&quot;)
+    @DecimalMin(value = &quot;-273.15&quot;, message = &quot;Minimum temperature cannot be below absolute zero&quot;)
+    @DecimalMax(value = &quot;100.0&quot;, message = &quot;Minimum temperature cannot exceed 100°C&quot;)
+    @JsonProperty(&quot;min_temperature&quot;)
+    private Double minTemperature;
+    
+    @NotNull(message = &quot;Maximum temperature is required&quot;)
+    @DecimalMin(value = &quot;-273.15&quot;, message = &quot;Maximum temperature cannot be below absolute zero&quot;)
+    @DecimalMax(value = &quot;100.0&quot;, message = &quot;Maximum temperature cannot exceed 100°C&quot;)
+    @JsonProperty(&quot;max_temperature&quot;)
+    private Double maxTemperature;
+    
+    @NotNull(message = &quot;Humidity is required&quot;)
+    @Min(value = 0, message = &quot;Humidity cannot be negative&quot;)
+    @Max(value = 100, message = &quot;Humidity cannot exceed 100%&quot;)
+    private Integer humidity;
+    
+    @NotNull(message = &quot;Wind speed is required&quot;)
+    @DecimalMin(value = &quot;0.0&quot;, message = &quot;Wind speed cannot be negative&quot;)
+    @DecimalMax(value = &quot;500.0&quot;, message = &quot;Wind speed cannot exceed 500 km/h&quot;)
+    @JsonProperty(&quot;wind_speed&quot;)
+    private Double windSpeed;
+    
+    @NotNull(message = &quot;Wind direction is required&quot;)
+    @Min(value = 0, message = &quot;Wind direction must be between 0 and 360 degrees&quot;)
+    @Max(value = 360, message = &quot;Wind direction must be between 0 and 360 degrees&quot;)
+    @JsonProperty(&quot;wind_direction&quot;)
+    private Integer windDirection;
+    
+    @NotBlank(message = &quot;Weather description cannot be blank&quot;)
+    @Size(max = 500, message = &quot;Description cannot exceed 500 characters&quot;)
+    private String description;
+    
+    @NotNull(message = &quot;Atmospheric pressure is required&quot;)
+    @DecimalMin(value = &quot;800.0&quot;, message = &quot;Pressure must be at least 800 hPa&quot;)
+    @DecimalMax(value = &quot;1200.0&quot;, message = &quot;Pressure cannot exceed 1200 hPa&quot;)
+    private Double pressure;
+    
+    @DecimalMin(value = &quot;0.0&quot;, message = &quot;Visibility cannot be negative&quot;)
+    @DecimalMax(value = &quot;50.0&quot;, message = &quot;Visibility cannot exceed 50 km&quot;)
+    private Double visibility;
+    
+    @NotNull(message = &quot;Timestamp is required&quot;)
+    private Instant timestamp;
+    
+    @NotBlank(message = &quot;Provider name cannot be blank&quot;)
+    @Size(max = 100, message = &quot;Provider name cannot exceed 100 characters&quot;)
+    private String provider;
+    
+    // Default constructor
+<span class="fc" id="L89">    public WeatherData() {</span>
+<span class="fc" id="L90">        this.timestamp = Instant.now();</span>
+<span class="fc" id="L91">    }</span>
+    
+    // Constructor with required fields
+    public WeatherData(String location, Double latitude, Double longitude, 
+                      Double temperature, Double feelsLike, Double minTemperature, 
+                      Double maxTemperature, Integer humidity, Double windSpeed, 
+                      Integer windDirection, String description, Double pressure, 
+                      String provider) {
+<span class="fc" id="L99">        this();</span>
+<span class="fc" id="L100">        this.location = location;</span>
+<span class="fc" id="L101">        this.latitude = latitude;</span>
+<span class="fc" id="L102">        this.longitude = longitude;</span>
+<span class="fc" id="L103">        this.temperature = temperature;</span>
+<span class="fc" id="L104">        this.feelsLike = feelsLike;</span>
+<span class="fc" id="L105">        this.minTemperature = minTemperature;</span>
+<span class="fc" id="L106">        this.maxTemperature = maxTemperature;</span>
+<span class="fc" id="L107">        this.humidity = humidity;</span>
+<span class="fc" id="L108">        this.windSpeed = windSpeed;</span>
+<span class="fc" id="L109">        this.windDirection = windDirection;</span>
+<span class="fc" id="L110">        this.description = description;</span>
+<span class="fc" id="L111">        this.pressure = pressure;</span>
+<span class="fc" id="L112">        this.provider = provider;</span>
+<span class="fc" id="L113">    }</span>
+    
+    // Getters and Setters
+    public String getLocation() {
+<span class="fc" id="L117">        return location;</span>
+    }
+    
+    public void setLocation(String location) {
+<span class="fc" id="L121">        this.location = location;</span>
+<span class="fc" id="L122">    }</span>
+    
+    public Double getLatitude() {
+<span class="fc" id="L125">        return latitude;</span>
+    }
+    
+    public void setLatitude(Double latitude) {
+<span class="fc" id="L129">        this.latitude = latitude;</span>
+<span class="fc" id="L130">    }</span>
+    
+    public Double getLongitude() {
+<span class="fc" id="L133">        return longitude;</span>
+    }
+    
+    public void setLongitude(Double longitude) {
+<span class="fc" id="L137">        this.longitude = longitude;</span>
+<span class="fc" id="L138">    }</span>
+    
+    public Double getTemperature() {
+<span class="fc" id="L141">        return temperature;</span>
+    }
+    
+    public void setTemperature(Double temperature) {
+<span class="fc" id="L145">        this.temperature = temperature;</span>
+<span class="fc" id="L146">    }</span>
+    
+    public Double getFeelsLike() {
+<span class="fc" id="L149">        return feelsLike;</span>
+    }
+    
+    public void setFeelsLike(Double feelsLike) {
+<span class="fc" id="L153">        this.feelsLike = feelsLike;</span>
+<span class="fc" id="L154">    }</span>
+    
+    public Double getMinTemperature() {
+<span class="fc" id="L157">        return minTemperature;</span>
+    }
+    
+    public void setMinTemperature(Double minTemperature) {
+<span class="fc" id="L161">        this.minTemperature = minTemperature;</span>
+<span class="fc" id="L162">    }</span>
+    
+    public Double getMaxTemperature() {
+<span class="fc" id="L165">        return maxTemperature;</span>
+    }
+    
+    public void setMaxTemperature(Double maxTemperature) {
+<span class="fc" id="L169">        this.maxTemperature = maxTemperature;</span>
+<span class="fc" id="L170">    }</span>
+    
+    public Integer getHumidity() {
+<span class="fc" id="L173">        return humidity;</span>
+    }
+    
+    public void setHumidity(Integer humidity) {
+<span class="fc" id="L177">        this.humidity = humidity;</span>
+<span class="fc" id="L178">    }</span>
+    
+    public Double getWindSpeed() {
+<span class="fc" id="L181">        return windSpeed;</span>
+    }
+    
+    public void setWindSpeed(Double windSpeed) {
+<span class="nc" id="L185">        this.windSpeed = windSpeed;</span>
+<span class="nc" id="L186">    }</span>
+    
+    public Integer getWindDirection() {
+<span class="fc" id="L189">        return windDirection;</span>
+    }
+    
+    public void setWindDirection(Integer windDirection) {
+<span class="fc" id="L193">        this.windDirection = windDirection;</span>
+<span class="fc" id="L194">    }</span>
+    
+    public String getDescription() {
+<span class="fc" id="L197">        return description;</span>
+    }
+    
+    public void setDescription(String description) {
+<span class="nc" id="L201">        this.description = description;</span>
+<span class="nc" id="L202">    }</span>
+    
+    public Double getPressure() {
+<span class="fc" id="L205">        return pressure;</span>
+    }
+    
+    public void setPressure(Double pressure) {
+<span class="nc" id="L209">        this.pressure = pressure;</span>
+<span class="nc" id="L210">    }</span>
+    
+    public Double getVisibility() {
+<span class="fc" id="L213">        return visibility;</span>
+    }
+    
+    public void setVisibility(Double visibility) {
+<span class="fc" id="L217">        this.visibility = visibility;</span>
+<span class="fc" id="L218">    }</span>
+    
+    public Instant getTimestamp() {
+<span class="fc" id="L221">        return timestamp;</span>
+    }
+    
+    public void setTimestamp(Instant timestamp) {
+<span class="nc" id="L225">        this.timestamp = timestamp;</span>
+<span class="nc" id="L226">    }</span>
+    
+    public String getProvider() {
+<span class="fc" id="L229">        return provider;</span>
+    }
+    
+    public void setProvider(String provider) {
+<span class="nc" id="L233">        this.provider = provider;</span>
+<span class="nc" id="L234">    }</span>
+    
+    @Override
+    public boolean equals(Object o) {
+<span class="nc bnc" id="L238" title="All 2 branches missed.">        if (this == o) return true;</span>
+<span class="nc bnc" id="L239" title="All 4 branches missed.">        if (o == null || getClass() != o.getClass()) return false;</span>
+<span class="nc" id="L240">        WeatherData that = (WeatherData) o;</span>
+<span class="nc bnc" id="L241" title="All 2 branches missed.">        return Objects.equals(location, that.location) &amp;&amp;</span>
+<span class="nc bnc" id="L242" title="All 2 branches missed.">               Objects.equals(latitude, that.latitude) &amp;&amp;</span>
+<span class="nc bnc" id="L243" title="All 2 branches missed.">               Objects.equals(longitude, that.longitude) &amp;&amp;</span>
+<span class="nc bnc" id="L244" title="All 2 branches missed.">               Objects.equals(temperature, that.temperature) &amp;&amp;</span>
+<span class="nc bnc" id="L245" title="All 2 branches missed.">               Objects.equals(feelsLike, that.feelsLike) &amp;&amp;</span>
+<span class="nc bnc" id="L246" title="All 2 branches missed.">               Objects.equals(minTemperature, that.minTemperature) &amp;&amp;</span>
+<span class="nc bnc" id="L247" title="All 2 branches missed.">               Objects.equals(maxTemperature, that.maxTemperature) &amp;&amp;</span>
+<span class="nc bnc" id="L248" title="All 2 branches missed.">               Objects.equals(humidity, that.humidity) &amp;&amp;</span>
+<span class="nc bnc" id="L249" title="All 2 branches missed.">               Objects.equals(windSpeed, that.windSpeed) &amp;&amp;</span>
+<span class="nc bnc" id="L250" title="All 2 branches missed.">               Objects.equals(windDirection, that.windDirection) &amp;&amp;</span>
+<span class="nc bnc" id="L251" title="All 2 branches missed.">               Objects.equals(description, that.description) &amp;&amp;</span>
+<span class="nc bnc" id="L252" title="All 2 branches missed.">               Objects.equals(pressure, that.pressure) &amp;&amp;</span>
+<span class="nc bnc" id="L253" title="All 2 branches missed.">               Objects.equals(visibility, that.visibility) &amp;&amp;</span>
+<span class="nc bnc" id="L254" title="All 2 branches missed.">               Objects.equals(timestamp, that.timestamp) &amp;&amp;</span>
+<span class="nc bnc" id="L255" title="All 2 branches missed.">               Objects.equals(provider, that.provider);</span>
+    }
+    
+    @Override
+    public int hashCode() {
+<span class="nc" id="L260">        return Objects.hash(location, latitude, longitude, temperature, feelsLike,</span>
+                          minTemperature, maxTemperature, humidity, windSpeed,
+                          windDirection, description, pressure, visibility,
+                          timestamp, provider);
+    }
+    
+    @Override
+    public String toString() {
+<span class="nc" id="L268">        return &quot;WeatherData{&quot; +</span>
+               &quot;location='&quot; + location + '\'' +
+               &quot;, latitude=&quot; + latitude +
+               &quot;, longitude=&quot; + longitude +
+               &quot;, temperature=&quot; + temperature +
+               &quot;, feelsLike=&quot; + feelsLike +
+               &quot;, minTemperature=&quot; + minTemperature +
+               &quot;, maxTemperature=&quot; + maxTemperature +
+               &quot;, humidity=&quot; + humidity +
+               &quot;, windSpeed=&quot; + windSpeed +
+               &quot;, windDirection=&quot; + windDirection +
+               &quot;, description='&quot; + description + '\'' +
+               &quot;, pressure=&quot; + pressure +
+               &quot;, visibility=&quot; + visibility +
+               &quot;, timestamp=&quot; + timestamp +
+               &quot;, provider='&quot; + provider + '\'' +
+               '}';
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>

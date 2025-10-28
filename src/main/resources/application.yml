@@ -1,0 +1,43 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: reactive-weather-api
+
+# Weather API Configuration
+weather:
+  openweather:
+    api-key: ${OPENWEATHER_API_KEY:your-openweather-api-key}
+    base-url: https://api.openweathermap.org/data/2.5
+  weatherapi:
+    api-key: ${WEATHERAPI_API_KEY:your-weatherapi-key}
+    base-url: https://api.weatherapi.com/v1
+  cache:
+    ttl: 300000  # 5 minutes in milliseconds
+  update:
+    interval: 300000  # 5 minutes in milliseconds
+
+# Google Maps Configuration
+google:
+  maps:
+    api-key: ${GOOGLE_MAPS_API_KEY:your-google-maps-api-key}
+
+# Default Location (Nairobi)
+app:
+  default:
+    latitude: -1.2921
+    longitude: 36.8219
+    location: "Nairobi,Kenya"
+
+# Vert.x Configuration
+vertx:
+  worker-pool-size: 20
+  event-loop-pool-size: 4
+
+logging:
+  level:
+    com.weather: DEBUG
+    io.vertx: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"

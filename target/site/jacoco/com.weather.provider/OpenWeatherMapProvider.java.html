@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="en"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>OpenWeatherMapProvider.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report">reactive-weather-api</a> &gt; <a href="index.source.html" class="el_package">com.weather.provider</a> &gt; <span class="el_source">OpenWeatherMapProvider.java</span></div><h1>OpenWeatherMapProvider.java</h1><pre class="source lang-java linenums">package com.weather.provider;
+
+import java.time.Instant;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import com.weather.model.WeatherData;
+
+import io.vertx.core.Future;
+import io.vertx.core.Promise;
+import io.vertx.core.Vertx;
+import io.vertx.core.json.JsonObject;
+import io.vertx.ext.web.client.WebClient;
+import io.vertx.ext.web.client.WebClientOptions;
+import jakarta.annotation.PostConstruct;
+
+/**
+ * OpenWeatherMap API provider implementation for fetching weather data.
+ * Uses reactive HTTP client with proper error handling and data transformation.
+ */
+@Component
+public class OpenWeatherMapProvider implements WeatherProvider {
+    
+<span class="fc" id="L27">    private static final Logger logger = LoggerFactory.getLogger(OpenWeatherMapProvider.class);</span>
+    
+    private final Vertx vertx;
+    private WebClient webClient;
+    
+    @Value(&quot;${weather.openweather.api-key}&quot;)
+    private String apiKey;
+    
+    @Value(&quot;${weather.openweather.base-url}&quot;)
+    private String baseUrl;
+    
+<span class="fc" id="L38">    public OpenWeatherMapProvider(Vertx vertx) {</span>
+<span class="fc" id="L39">        this.vertx = vertx;</span>
+<span class="fc" id="L40">    }</span>
+    
+    @PostConstruct
+    public void init() {
+<span class="fc" id="L44">        WebClientOptions options = new WebClientOptions()</span>
+<span class="fc" id="L45">                .setConnectTimeout(5000)</span>
+<span class="fc" id="L46">                .setIdleTimeout(10000)</span>
+<span class="fc" id="L47">                .setSsl(true)</span>
+<span class="fc" id="L48">                .setTrustAll(true);</span>
+        
+<span class="fc" id="L50">        this.webClient = WebClient.create(vertx, options);</span>
+<span class="fc" id="L51">        logger.info(&quot;OpenWeatherMap provider initialized&quot;);</span>
+<span class="fc" id="L52">    }</span>
+    
+    @Override
+    public Future&lt;WeatherData&gt; fetchWeather(String location) {
+<span class="fc" id="L56">        Promise&lt;WeatherData&gt; promise = Promise.promise();</span>
+        
+<span class="pc bpc" id="L58" title="1 of 4 branches missed.">        if (location == null || location.trim().isEmpty()) {</span>
+<span class="fc" id="L59">            promise.fail(new IllegalArgumentException(&quot;Location cannot be null or empty&quot;));</span>
+<span class="fc" id="L60">            return promise.future();</span>
+        }
+        
+<span class="nc" id="L63">        String url = baseUrl + &quot;/weather&quot;;</span>
+        
+<span class="nc" id="L65">        webClient.getAbs(url)</span>
+<span class="nc" id="L66">                .addQueryParam(&quot;q&quot;, location.trim())</span>
+<span class="nc" id="L67">                .addQueryParam(&quot;appid&quot;, apiKey)</span>
+<span class="nc" id="L68">                .addQueryParam(&quot;units&quot;, &quot;metric&quot;)</span>
+<span class="nc" id="L69">                .send()</span>
+<span class="nc" id="L70">                .onSuccess(response -&gt; {</span>
+<span class="nc bnc" id="L71" title="All 2 branches missed.">                    if (response.statusCode() == 200) {</span>
+                        try {
+<span class="nc" id="L73">                            JsonObject json = response.bodyAsJsonObject();</span>
+<span class="nc" id="L74">                            WeatherData weatherData = parseWeatherResponse(json);</span>
+<span class="nc" id="L75">                            logger.debug(&quot;Successfully fetched weather for location: {}&quot;, location);</span>
+<span class="nc" id="L76">                            promise.complete(weatherData);</span>
+<span class="nc" id="L77">                        } catch (Exception e) {</span>
+<span class="nc" id="L78">                            logger.error(&quot;Error parsing weather response for location: {}&quot;, location, e);</span>
+<span class="nc" id="L79">                            promise.fail(new RuntimeException(&quot;Failed to parse weather data&quot;, e));</span>
+<span class="nc" id="L80">                        }</span>
+                    } else {
+<span class="nc" id="L82">                        String errorMsg = String.format(&quot;OpenWeatherMap API error: %d - %s&quot;, </span>
+<span class="nc" id="L83">                                response.statusCode(), response.bodyAsString());</span>
+<span class="nc" id="L84">                        logger.error(errorMsg);</span>
+<span class="nc" id="L85">                        promise.fail(new RuntimeException(errorMsg));</span>
+                    }
+<span class="nc" id="L87">                })</span>
+<span class="nc" id="L88">                .onFailure(error -&gt; {</span>
+<span class="nc" id="L89">                    logger.error(&quot;Failed to fetch weather for location: {}&quot;, location, error);</span>
+<span class="nc" id="L90">                    promise.fail(new RuntimeException(&quot;Network error while fetching weather data&quot;, error));</span>
+<span class="nc" id="L91">                });</span>
+        
+<span class="nc" id="L93">        return promise.future();</span>
+    }
+    
+    @Override
+    public Future&lt;WeatherData&gt; fetchWeatherByCoordinates(double latitude, double longitude) {
+<span class="fc" id="L98">        Promise&lt;WeatherData&gt; promise = Promise.promise();</span>
+        
+<span class="pc bpc" id="L100" title="1 of 4 branches missed.">        if (latitude &lt; -90 || latitude &gt; 90) {</span>
+<span class="fc" id="L101">            promise.fail(new IllegalArgumentException(&quot;Latitude must be between -90 and 90&quot;));</span>
+<span class="fc" id="L102">            return promise.future();</span>
+        }
+        
+<span class="pc bpc" id="L105" title="1 of 4 branches missed.">        if (longitude &lt; -180 || longitude &gt; 180) {</span>
+<span class="fc" id="L106">            promise.fail(new IllegalArgumentException(&quot;Longitude must be between -180 and 180&quot;));</span>
+<span class="fc" id="L107">            return promise.future();</span>
+        }
+        
+<span class="fc" id="L110">        String url = baseUrl + &quot;/weather&quot;;</span>
+        
+<span class="nc" id="L112">        webClient.getAbs(url)</span>
+<span class="nc" id="L113">                .addQueryParam(&quot;lat&quot;, String.valueOf(latitude))</span>
+<span class="nc" id="L114">                .addQueryParam(&quot;lon&quot;, String.valueOf(longitude))</span>
+<span class="nc" id="L115">                .addQueryParam(&quot;appid&quot;, apiKey)</span>
+<span class="nc" id="L116">                .addQueryParam(&quot;units&quot;, &quot;metric&quot;)</span>
+<span class="nc" id="L117">                .send()</span>
+<span class="nc" id="L118">                .onSuccess(response -&gt; {</span>
+<span class="nc bnc" id="L119" title="All 2 branches missed.">                    if (response.statusCode() == 200) {</span>
+                        try {
+<span class="nc" id="L121">                            JsonObject json = response.bodyAsJsonObject();</span>
+<span class="nc" id="L122">                            WeatherData weatherData = parseWeatherResponse(json);</span>
+<span class="nc" id="L123">                            logger.debug(&quot;Successfully fetched weather for coordinates: {}, {}&quot;, latitude, longitude);</span>
+<span class="nc" id="L124">                            promise.complete(weatherData);</span>
+<span class="nc" id="L125">                        } catch (Exception e) {</span>
+<span class="nc" id="L126">                            logger.error(&quot;Error parsing weather response for coordinates: {}, {}&quot;, latitude, longitude, e);</span>
+<span class="nc" id="L127">                            promise.fail(new RuntimeException(&quot;Failed to parse weather data&quot;, e));</span>
+<span class="nc" id="L128">                        }</span>
+                    } else {
+<span class="nc" id="L130">                        String errorMsg = String.format(&quot;OpenWeatherMap API error: %d - %s&quot;, </span>
+<span class="nc" id="L131">                                response.statusCode(), response.bodyAsString());</span>
+<span class="nc" id="L132">                        logger.error(errorMsg);</span>
+<span class="nc" id="L133">                        promise.fail(new RuntimeException(errorMsg));</span>
+                    }
+<span class="nc" id="L135">                })</span>
+<span class="nc" id="L136">                .onFailure(error -&gt; {</span>
+<span class="nc" id="L137">                    logger.error(&quot;Failed to fetch weather for coordinates: {}, {}&quot;, latitude, longitude, error);</span>
+<span class="nc" id="L138">                    promise.fail(new RuntimeException(&quot;Network error while fetching weather data&quot;, error));</span>
+<span class="nc" id="L139">                });</span>
+        
+<span class="nc" id="L141">        return promise.future();</span>
+    }
+    
+    @Override
+    public String getProviderName() {
+<span class="fc" id="L146">        return &quot;OpenWeatherMap&quot;;</span>
+    }
+    
+    @Override
+    public boolean isAvailable() {
+<span class="fc bfc" id="L151" title="All 4 branches covered.">        return apiKey != null &amp;&amp; !apiKey.trim().isEmpty() &amp;&amp; </span>
+<span class="pc bpc" id="L152" title="1 of 4 branches missed.">               !apiKey.equals(&quot;your-openweather-api-key&quot;) &amp;&amp; webClient != null;</span>
+    }
+    
+    /**
+     * Parses OpenWeatherMap API response into WeatherData object.
+     * 
+     * @param json the JSON response from OpenWeatherMap API
+     * @return WeatherData object with parsed information
+     */
+    private WeatherData parseWeatherResponse(JsonObject json) {
+<span class="nc" id="L162">        WeatherData weatherData = new WeatherData();</span>
+        
+        // Location information
+<span class="nc" id="L165">        weatherData.setLocation(json.getString(&quot;name&quot;));</span>
+<span class="nc" id="L166">        JsonObject coord = json.getJsonObject(&quot;coord&quot;);</span>
+<span class="nc bnc" id="L167" title="All 2 branches missed.">        if (coord != null) {</span>
+<span class="nc" id="L168">            weatherData.setLatitude(coord.getDouble(&quot;lat&quot;));</span>
+<span class="nc" id="L169">            weatherData.setLongitude(coord.getDouble(&quot;lon&quot;));</span>
+        }
+        
+        // Temperature information
+<span class="nc" id="L173">        JsonObject main = json.getJsonObject(&quot;main&quot;);</span>
+<span class="nc bnc" id="L174" title="All 2 branches missed.">        if (main != null) {</span>
+<span class="nc" id="L175">            weatherData.setTemperature(main.getDouble(&quot;temp&quot;));</span>
+<span class="nc" id="L176">            weatherData.setFeelsLike(main.getDouble(&quot;feels_like&quot;));</span>
+<span class="nc" id="L177">            weatherData.setMinTemperature(main.getDouble(&quot;temp_min&quot;));</span>
+<span class="nc" id="L178">            weatherData.setMaxTemperature(main.getDouble(&quot;temp_max&quot;));</span>
+<span class="nc" id="L179">            weatherData.setHumidity(main.getInteger(&quot;humidity&quot;));</span>
+<span class="nc" id="L180">            weatherData.setPressure(main.getDouble(&quot;pressure&quot;));</span>
+        }
+        
+        // Wind information
+<span class="nc" id="L184">        JsonObject wind = json.getJsonObject(&quot;wind&quot;);</span>
+<span class="nc bnc" id="L185" title="All 2 branches missed.">        if (wind != null) {</span>
+<span class="nc" id="L186">            weatherData.setWindSpeed(wind.getDouble(&quot;speed&quot;));</span>
+<span class="nc" id="L187">            weatherData.setWindDirection(wind.getInteger(&quot;deg&quot;, 0));</span>
+        }
+        
+        // Weather description
+<span class="nc" id="L191">        JsonObject weather = json.getJsonArray(&quot;weather&quot;).getJsonObject(0);</span>
+<span class="nc bnc" id="L192" title="All 2 branches missed.">        if (weather != null) {</span>
+<span class="nc" id="L193">            weatherData.setDescription(weather.getString(&quot;description&quot;));</span>
+        }
+        
+        // Visibility
+<span class="nc bnc" id="L197" title="All 2 branches missed.">        if (json.containsKey(&quot;visibility&quot;)) {</span>
+<span class="nc" id="L198">            weatherData.setVisibility(json.getDouble(&quot;visibility&quot;) / 1000.0); // Convert to km</span>
+        }
+        
+        // Metadata
+<span class="nc" id="L202">        weatherData.setTimestamp(Instant.now());</span>
+<span class="nc" id="L203">        weatherData.setProvider(getProviderName());</span>
+        
+<span class="nc" id="L205">        return weatherData;</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.8.202204050719</span></div></body></html>
